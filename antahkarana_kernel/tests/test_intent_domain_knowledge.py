@@ -24,8 +24,9 @@ def test_domain_crawler_uses_domain_config_and_stores(tmp_path):
     store = KnowledgeStore(path=str(ks_path))
 
     # create a domain config directory with a python.json
-    cfg_dir = os.path.join(os.path.dirname(__file__), '..', 'domain_configs')
-    os.makedirs(cfg_dir, exist_ok=True)
+    # (in tmp_path, so the tracked configs are never overwritten)
+    cfg_dir = str(tmp_path / 'domain_configs')
+    os.makedirs(cfg_dir)
     cfg_path = os.path.join(cfg_dir, 'python.json')
     with open(cfg_path, 'w', encoding='utf-8') as f:
         json.dump({'sources': ['https://example.com/testpage']}, f)

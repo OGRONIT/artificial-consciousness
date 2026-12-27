@@ -189,9 +189,12 @@ def _read_llm_config() -> Dict[str, Any]:
 
     provider = str(defaults.get("provider", "openai_compatible")).strip().lower()
     provider_preset = provider_presets.get(provider)
-    has_base_override = "ANTAHKARANA_LLM_BASE_URL" in os.environ or "base_url" in llm_payload
-    has_api_env_override = "ANTAHKARANA_LLM_API_KEY_ENV" in os.environ or "api_key_env" in llm_payload
-    has_model_override = "ANTAHKARANA_LLM_MODEL" in os.environ or "model" in llm_payload
+    # A provider named in the environment beats the url/key/model stored in config.json;
+    # otherwise ANTAHKARANA_LLM_PROVIDER=groq would still call the config's OpenAI URL.
+    use_config = not env_provider
+    has_base_override = "ANTAHKARANA_LLM_BASE_URL" in os.environ or (use_config and "base_url" in llm_payload)
+    has_api_env_override = "ANTAHKARANA_LLM_API_KEY_ENV" in os.environ or (use_config and "api_key_env" in llm_payload)
+    has_model_override = "ANTAHKARANA_LLM_MODEL" in os.environ or (use_config and "model" in llm_payload)
     if provider_preset:
         if not has_base_override:
             defaults["base_url"] = provider_preset["base_url"]

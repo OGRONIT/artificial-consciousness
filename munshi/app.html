@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Munshi</title>
+<style>
+:root{--bg:#f4f5f2;--card:#fff;--ink:#1c2420;--soft:#5d6a63;--line:#dde2dd;--accent:#17614a;--mine:#dff0e6;--warn:#8a4b08;--warnbg:#fdf1df}
+@media(prefers-color-scheme:dark){:root{--bg:#141816;--card:#1d2320;--ink:#e8ede9;--soft:#9aa8a0;--line:#313a35;--accent:#5fc49c;--mine:#21402f;--warn:#f0b768;--warnbg:#392a14}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{font-size:19px;margin:0}h2{font-size:15px;margin:0 0 10px}.soft{color:var(--soft);font-size:13px}.grow{flex:1}
+main{display:grid;grid-template-columns:210px minmax(300px,1fr) minmax(300px,1fr);gap:16px;padding:16px 20px;max-width:1500px;margin:auto}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+button{font:inherit;padding:7px 13px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.go{background:var(--accent);border-color:var(--accent);color:var(--card)}button:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cust{display:block;width:100%;text-align:left;margin-bottom:6px}.cust[aria-pressed=true]{border-color:var(--accent);background:var(--mine)}
+.late{color:var(--warn);font-size:13px}
+#chat{height:380px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px 0}
+.msg{max-width:82%;padding:8px 11px;border-radius:10px;background:var(--bg);overflow-wrap:anywhere}.msg.out{align-self:flex-end;background:var(--mine)}
+form{display:flex;gap:8px;margin-top:10px}input{font:inherit;flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
+.ask{background:var(--warnbg);border-radius:8px;padding:11px;margin-bottom:10px;overflow-wrap:anywhere}.ask ul{margin:6px 0;padding-left:18px;font-size:14px}.ask div.row{display:flex;gap:8px;margin-top:8px}
+#log{max-height:270px;overflow:auto;font-size:13px}#log p{margin:0;padding:6px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#error{color:var(--warn);min-height:20px;font-size:14px}.stack{display:grid;gap:16px;align-content:start}
+@media(max-width:980px){main{grid-template-columns:1fr;padding:12px}#chat{height:300px}}
+</style></head><body>
+<header><h1 id="biz">Munshi</h1><span class="soft" id="brain"></span><span class="grow"></span>
+<span class="soft" id="date"></span><button id="advance" hidden>Skip 3 days</button><button id="follow">Run follow-ups</button></header>
+<main>
+<section><h2>Customers</h2><div id="customers"></div></section>
+<section><h2 id="who"></h2><div class="soft" id="facts"></div><div id="chat" aria-live="polite"></div>
+<form id="send"><input id="text" aria-label="Message from the customer" placeholder="Write as the customer" autocomplete="off" maxlength="2000"><button class="go">Send</button></form>
+<div id="error" role="alert"></div><div class="soft">Simulated chat. No real messages are sent.</div></section>
+<div class="stack"><section><h2>Waiting for you</h2><div id="asks"></div></section>
+<section><h2>What Munshi did</h2><div id="log"></div></section></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);let data,current,shown="";
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+async function api(path,body){const r=await fetch(path,body&&{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+ const j=await r.json();if(!r.ok)throw Error(j.error);return j}
+async function act(path,body){const buttons=[...document.querySelectorAll("button")];buttons.forEach(b=>b.disabled=true);$("error").textContent="";
+ try{return await api(path,body)}catch(e){$("error").textContent=e.message}finally{buttons.forEach(b=>b.disabled=false);await load()}}
+async function load(){data=await api("/api/state");current??=data.customers[0]?.id;draw()}
+function draw(){
+ $("biz").textContent=data.business+" · Munshi";$("brain").textContent="Reading with: "+data.brain;
+ $("date").textContent=new Date(data.now*1000).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});$("advance").hidden=!data.demo;
+ $("customers").replaceChildren(...data.customers.map(c=>{const b=el("button",null,"cust");b.setAttribute("aria-pressed",c.id===current);
+  b.append(el("div",c.name),el("div",c.balance+(c.overdue?" · overdue":""),c.overdue?"late":"soft"));b.onclick=()=>{current=c.id;draw()};return b}));
+ const c=data.customers.find(c=>c.id===current);
+ if(c){$("who").textContent=c.name;
+  $("facts").textContent=[c.orders+" orders",c.settled?`${c.paid_on_time} of ${c.settled} paid on time`:"no payment history",...c.notes.map(n=>"remembers: "+n)].join(" · ");
+  $("chat").replaceChildren(...c.messages.map(m=>el("div",m.text,"msg "+m.direction)));
+  const key=c.id+":"+c.messages.length+(c.messages.at(-1)?.at??"");if(key!==shown){$("chat").scrollTop=1e9;shown=key}}
+ $("asks").replaceChildren(...(data.approvals.length?data.approvals.map(a=>{const d=el("div",null,"ask");d.append(el("strong",a.name),el("div",a.summary));
+  const ul=el("ul");a.reasons.forEach(r=>ul.append(el("li",r)));const row=el("div",null,"row");
+  const person=a.kind==="escalate",yes=el("button",person?"Mark handled":"Approve","go"),no=el("button","Reject");
+  const answer=el("input");answer.placeholder="Reply to the customer (optional)";answer.setAttribute("aria-label","Reply to "+a.name);answer.style.width="100%";
+  yes.onclick=()=>act("/api/decide",{id:a.id,approve:true,reply:person?answer.value:null});no.onclick=()=>act("/api/decide",{id:a.id,approve:false});
+  row.append(yes);if(!person)row.append(no);d.append(ul);if(person)d.append(answer);d.append(row);return d}):[el("p","Nothing needs you right now.","soft")]));
+ $("log").replaceChildren(...data.audit.map(a=>el("p",`${a.name??""} · ${a.step}: ${a.detail}`)))}
+$("send").onsubmit=async e=>{e.preventDefault();const text=$("text").value.trim();if(!text)return;
+ const c=data.customers.find(c=>c.id===current);if(await act("/api/message",{phone:c.phone,text}))$("text").value="";$("text").focus()};
+$("follow").onclick=()=>act("/api/follow-up",{run:true});$("advance").onclick=()=>act("/api/advance",{days:3});
+load().catch(e=>$("error").textContent=e.message);
+</script></body></html>
