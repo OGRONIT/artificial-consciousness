@@ -1,8 +1,7 @@
 # Antahkarana Kernel Requirements
 # Core dependencies - Python 3.8+
 
-# Standard library only for core functionality
-# The framework uses only built-in Python libraries:
+# The core cognitive modules use only built-in Python libraries:
 # - threading
 # - time
 # - json
@@ -11,6 +10,9 @@
 # - logging
 # - collections
 # - hashlib
+
+# Needed by DomainCrawler and tools/BrowserTool.
+requests>=2.31.0
 
 # Optional dependencies for enhanced functionality:
 # Vector Database Integrations (uncomment as needed)
@@ -38,5 +40,4 @@
 # sphinx==6.0.0            # Documentation generator
 # sphinx-rtd-theme==1.2.0  # ReadTheDocs theme
 
-# Note: The core Antahkarana Kernel requires NO external dependencies.
-# It runs on pure Python standard library for maximum portability.
+# Note: only the web-fetching parts need `requests`; the core modules do not.

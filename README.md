@@ -9,6 +9,9 @@ Created by Ronit Radhanpura.
 
 An experimental, modular framework for studying machine self-modeling, continuity, and grounded reasoning in a live runtime system.
 
+> **New: [Munshi](munshi/README.md)**, a working prototype built on this framework. It takes orders, tracks invoices and
+> follows up on payments for small businesses, and asks the owner before risky actions. Try it with `python -m munshi.server`.
+
 This repository combines:
 - a five-module cognitive architecture,
 - a live orchestration runtime,
@@ -16,6 +19,11 @@ This repository combines:
 - and guardrailed operational defaults for safer experimentation.
 
 ## Evidence Panel (Latest Milestone Validation)
+
+How to read these numbers:
+- The scenarios are generated, and their correct answers come from a short list of fixed rules. The space has 1,000,000 unique scenarios, so 10M samples repeat them. High accuracy shows that the trainer learned those rules, not general reasoning ability.
+- "Learning value" is highest when the trainer is wrong. The 303x figure means the adaptive sampler found far more failure cases than uniform sampling. It does not mean the system learned 303 times more.
+- The report files are generated locally and are not stored in this repository.
 
 The latest full stress validation executed:
 - `10,000,000` scenario samples (`10 x 1M`)
@@ -34,7 +42,7 @@ Evidence highlights from `benchmarks/artifacts/full_autonomy_web_validation_repo
 
 A 100M adversarial validation launch was intentionally stopped early for practical reliability reasons (multi-week laptop runtime risk), while preserving checkpointed evidence.
 
-Headline result: **303x learning-signal lift** versus the uniform baseline (`0.7876` vs `0.0026`).
+Headline result: **about 303x more failure cases found** (learning-signal density) versus the uniform baseline (`0.7876` vs `0.0026`).
 
 Saved state at stop time:
 - completed runs: `9` full runs (`9,000,000` scenarios)
